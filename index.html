@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jungle Rooftop Adventure - Endless</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial Rounded MT Bold', 'Segoe UI', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(to bottom, #1a5f7a, #159895);
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            touch-action: none;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            height: 500px;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.6);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        #gameCanvas {
+            background: linear-gradient(to bottom, #57cc99, #c7f9cc);
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.85);
+            color: white;
+            text-align: center;
+            padding: 20px;
+            z-index: 10;
+            transition: opacity 0.5s;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        h1 {
+            font-size: 3rem;
+            margin-bottom: 20px;
+            color: #ffd166;
+            text-shadow: 0 0 10px rgba(255, 209, 102, 0.7);
+        }
+
+        h2 {
+            font-size: 2rem;
+            margin-bottom: 15px;
+            color: #06d6a0;
+        }
+
+        p {
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+            max-width: 80%;
+            line-height: 1.5;
+        }
+
+        .btn {
+            background: linear-gradient(to bottom, #ffd166, #ff9e00);
+            border: none;
+            border-radius: 50px;
+            color: #333;
+            font-size: 1.2rem;
+            font-weight: bold;
+            padding: 12px 30px;
+            margin: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(1px);
+        }
+
+        #mobileControls {
+            position: absolute;
+            bottom: 20px;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 20px;
+            z-index: 5;
+        }
+
+        .control-btn {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            border: 3px solid rgba(255, 255, 255, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 30px;
+            color: white;
+            user-select: none;
+            touch-action: none;
+        }
+
+        #jumpBtn {
+            background: rgba(6, 214, 160, 0.5);
+            border: 3px solid rgba(6, 214, 160, 0.8);
+        }
+
+        #uiContainer {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: white;
+            font-size: 1.2rem;
+            z-index: 5;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px;
+            border-radius: 10px;
+        }
+
+        #healthBar {
+            width: 200px;
+            height: 20px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            margin-top: 5px;
+            overflow: hidden;
+        }
+
+        #healthFill {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(to right, #ef476f, #ff9e00);
+            border-radius: 10px;
+            transition: width 0.3s;
+        }
+
+        #shopItems {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin: 20px 0;
+        }
+
+        .shop-item {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            margin: 10px;
+            width: 150px;
+            text-align: center;
+        }
+
+        .shop-item h3 {
+            color: #ffd166;
+            margin-bottom: 10px;
+        }
+
+        .power-up {
+            position: absolute;
+            animation: float 2s infinite ease-in-out;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+
+        .coin {
+            animation: bounce 1s infinite;
+        }
+
+        #introText {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 1.5rem;
+            color: white;
+            text-align: center;
+            opacity: 0;
+            transition: opacity 1s;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 20px;
+            border-radius: 10px;
+            max-width: 80%;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="800" height="500"></canvas>
+        
+        <div id="mobileControls">
+            <div class="control-btn" id="leftBtn">←</div>
+            <div class="control-btn" id="jumpBtn">↑</div>
+            <div class="control-btn" id="rightBtn">→</div>
+        </div>
+        
+        <div id="uiContainer">
+            <div>Score: <span id="score">0</span></div>
+            <div>Coins: <span id="coins">0</span></div>
+            <div>Distance: <span id="distance">0</span>m</div>
+            <div>Health: <div id="healthBar"><div id="healthFill"></div></div></div>
+        </div>
+        
+        <div id="introScreen" class="screen">
+            <h1>Jungle Rooftop Adventure</h1>
+            <p>Endless platformer! Run through the jungle and city rooftops, collect coins, avoid enemies, and see how far you can go!</p>
+            <button id="startBtn" class="btn">Start Adventure</button>
+            <button id="shopBtn" class="btn">Shop</button>
+        </div>
+        
+        <div id="gameOverScreen" class="screen hidden">
+            <h1>Game Over</h1>
+            <p>Your score: <span id="finalScore">0</span></p>
+            <p>Distance: <span id="finalDistance">0</span>m</p>
+            <p>High score: <span id="highScore">0</span></p>
+            <button id="restartBtn" class="btn">Play Again</button>
+        </div>
+        
+        <div id="shopScreen" class="screen hidden">
+            <h1>Explorer's Shop</h1>
+            <div id="shopItems">
+                <div class="shop-item">
+                    <h3>Speed Boost</h3>
+                    <p>Cost: 100 coins</p>
+                    <button class="btn buy-btn" data-item="speed">Buy</button>
+                </div>
+                <div class="shop-item">
+                    <h3>Double Jump</h3>
+                    <p>Cost: 200 coins</p>
+                    <button class="btn buy-btn" data-item="jump">Buy</button>
+                </div>
+                <div class="shop-item">
+                    <h3>Health Pack</h3>
+                    <p>Cost: 150 coins</p>
+                    <button class="btn buy-btn" data-item="health">Buy</button>
+                </div>
+            </div>
+            <button id="backBtn" class="btn">Back to Menu</button>
+        </div>
+        
+        <div id="introText"></div>
+    </div>
+
+    <script>
+        // Game variables
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const gameContainer = document.getElementById('gameContainer');
+        
+        // Screen elements
+        const introScreen = document.getElementById('introScreen');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const shopScreen = document.getElementById('shopScreen');
+        const startBtn = document.getElementById('startBtn');
+        const shopBtn = document.getElementById('shopBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        const backBtn = document.getElementById('backBtn');
+        const introText = document.getElementById('introText');
+        
+        // UI elements
+        const scoreElement = document.getElementById('score');
+        const coinsElement = document.getElementById('coins');
+        const distanceElement = document.getElementById('distance');
+        const healthFill = document.getElementById('healthFill');
+        const finalScoreElement = document.getElementById('finalScore');
+        const finalDistanceElement = document.getElementById('finalDistance');
+        const highScoreElement = document.getElementById('highScore');
+        
+        // Mobile controls
+        const leftBtn = document.getElementById('leftBtn');
+        const rightBtn = document.getElementById('rightBtn');
+        const jumpBtn = document.getElementById('jumpBtn');
+        
+        // Game state
+        let gameState = 'intro'; // intro, playing, paused, gameOver, shop
+        let score = 0;
+        let coins = 0;
+        let distance = 0;
+        let playerHealth = 100;
+        let highScore = localStorage.getItem('jungleRooftopHighScore') || 0;
+        let playerHasDoubleJump = false;
+        let playerSpeedBoost = false;
+        let cameraX = 0;
+        let autoScrollSpeed = 2;
+        
+        // Parallax background layers
+        const bgLayers = [
+            { color: '#1a5f7a', speed: 0.1 }, // Sky
+            { color: '#159895', speed: 0.2 }, // Far mountains
+            { color: '#57cc99', speed: 0.5 }, // Mid trees
+            { color: '#80ed99', speed: 0.8 }  // Close foliage
+        ];
+        
+        // Player properties
+        const player = {
+            x: canvas.width / 2 - 15, // Centered horizontally
+            y: 300,
+            width: 30,
+            height: 50,
+            speed: 5,
+            vx: 0,
+            vy: 0,
+            jumpStrength: 12,
+            gravity: 0.5,
+            onGround: false,
+            color: '#ef476f',
+            canDoubleJump: false
+        };
+        
+        // Input handling
+        const keys = {};
+        const touch = {
+            left: false,
+            right: false,
+            jump: false
+        };
+        
+        // Game objects
+        let platforms = [];
+        let enemies = [];
+        let coinsList = [];
+        let powerUps = [];
+        
+        // Platform types for procedural generation
+        const platformTypes = [
+            { width: 150, height: 20, color: '#8b4513' }, // Normal platform
+            { width: 100, height: 20, color: '#696969', type: 'moving', vx: 2 }, // Moving platform
+            { width: 120, height: 20, color: '#a52a2a', type: 'falling', vy: 2 } // Falling platform
+        ];
+        
+        // Enemy types
+        const enemyTypes = [
+            { width: 30, height: 30, color: '#ff0000', vx: 1.5 }, // Normal enemy
+            { width: 40, height: 25, color: '#8b0000', vx: 2 }, // Fast enemy
+            { width: 35, height: 35, color: '#dc143c', vx: 1.2 } // Jumping enemy
+        ];
+        
+        // Initialize the game world
+        function initWorld() {
+            platforms = [];
+            enemies = [];
+            coinsList = [];
+            powerUps = [];
+            
+            // Create initial platforms
+            for (let i = 0; i < 20; i++) {
+                generatePlatformSegment(i * 400);
+            }
+            
+            // Reset player position
+            player.x = canvas.width / 2 - 15;
+            player.y = 300;
+            player.vx = 0;
+            player.vy = 0;
+            cameraX = 0;
+            distance = 0;
+        }
+        
+        // Generate a segment of platforms
+        function generatePlatformSegment(startX) {
+            let x = startX;
+            let y = 450; // Ground level
+            
+            // Create ground platforms
+            for (let i = 0; i < 5; i++) {
+                const type = Math.floor(Math.random() * platformTypes.length);
+                const platform = { ...platformTypes[type] };
+                platform.x = x;
+                platform.y = y;
+                
+                // Adjust y for some platforms to create elevation changes
+                if (Math.random() > 0.7) {
+                    platform.y -= Math.random() * 100 + 50;
+                }
+                
+                platforms.push(platform);
+                x += platform.width + Math.random() * 100;
+                
+                // Add coins on some platforms
+                if (Math.random() > 0.5) {
+                    coinsList.push({
+                        x: platform.x + platform.width / 2,
+                        y: platform.y - 30,
+                        collected: false,
+                        color: '#ffd700'
+                    });
+                }
+                
+                // Add enemies on some platforms
+                if (Math.random() > 0.7) {
+                    const enemyType = Math.floor(Math.random() * enemyTypes.length);
+                    const enemy = { ...enemyTypes[enemyType] };
+                    enemy.x = platform.x + platform.width / 2;
+                    enemy.y = platform.y - enemy.height;
+                    enemies.push(enemy);
+                }
+                
+                // Add power-ups occasionally
+                if (Math.random() > 0.9) {
+                    const powerUpTypes = ['speed', 'health', 'jump', 'coinMagnet'];
+                    const type = powerUpTypes[Math.floor(Math.random() * powerUpTypes.length)];
+                    let color = '#00ff00';
+                    if (type === 'health') color = '#ff69b4';
+                    if (type === 'jump') color = '#4169e1';
+                    if (type === 'coinMagnet') color = '#ffa500';
+                    
+                    powerUps.push({
+                        x: platform.x + platform.width / 2,
+                        y: platform.y - 40,
+                        type: type,
+                        active: false,
+                        color: color
+                    });
+                }
+            }
+        }
+        
+        // Draw functions
+        function drawBackground() {
+            // Draw parallax background layers
+            bgLayers.forEach((layer, index) => {
+                ctx.fillStyle = layer.color;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                // Draw some background elements for visual interest
+                ctx.fillStyle = `rgba(0, 0, 0, ${0.1 * (index + 1)})`;
+                for (let i = 0; i < 15; i++) {
+                    const x = (i * 150 - cameraX * layer.speed * 0.1) % (canvas.width + 150);
+                    const height = 50 + Math.sin(i) * 20;
+                    ctx.fillRect(x, canvas.height - height, 100, height);
+                }
+                
+                // Draw clouds
+                ctx.fillStyle = `rgba(255, 255, 255, ${0.3 - index * 0.1})`;
+                for (let i = 0; i < 5; i++) {
+                    const x = (i * 300 - cameraX * layer.speed * 0.05) % (canvas.width + 300);
+                    const y = 50 + Math.sin(i) * 20;
+                    const width = 100 + Math.random() * 50;
+                    const height = 40 + Math.random() * 20;
+                    ctx.beginPath();
+                    ctx.ellipse(x, y, width/2, height/2, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            });
+        }
+        
+        function drawPlayer() {
+            ctx.fillStyle = player.color;
+            ctx.fillRect(player.x, player.y, player.width, player.height);
+            
+            // Draw player details
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(player.x + 5, player.y + 10, 8, 8); // Eye
+            ctx.fillRect(player.x + 17, player.y + 10, 8, 8); // Eye
+            
+            // Draw player trail if moving fast
+            if (Math.abs(player.vx) > 3) {
+                ctx.fillStyle = 'rgba(239, 71, 111, 0.5)';
+                ctx.fillRect(player.x - 10, player.y, 10, player.height);
+            }
+        }
+        
+        function drawPlatforms() {
+            platforms.forEach(platform => {
+                ctx.fillStyle = platform.color;
+                ctx.fillRect(platform.x - cameraX, platform.y, platform.width, platform.height);
+                
+                // Platform details
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+                ctx.fillRect(platform.x - cameraX, platform.y, platform.width, 5);
+            });
+        }
+        
+        function drawEnemies() {
+            enemies.forEach(enemy => {
+                ctx.fillStyle = enemy.color;
+                ctx.fillRect(enemy.x - cameraX, enemy.y, enemy.width, enemy.height);
+                
+                // Enemy eyes
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(enemy.x - cameraX + 5, enemy.y + 5, 5, 5);
+                ctx.fillRect(enemy.x - cameraX + enemy.width - 10, enemy.y + 5, 5, 5);
+            });
+        }
+        
+        function drawCoins() {
+            coinsList.forEach(coin => {
+                if (!coin.collected) {
+                    ctx.fillStyle = coin.color;
+                    ctx.beginPath();
+                    ctx.arc(coin.x - cameraX, coin.y, 10, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // Coin shine
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.arc(coin.x - cameraX - 3, coin.y - 3, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            });
+        }
+        
+        function drawPowerUps() {
+            powerUps.forEach(powerUp => {
+                if (!powerUp.active) {
+                    ctx.fillStyle = powerUp.color;
+                    ctx.beginPath();
+                    ctx.arc(powerUp.x - cameraX, powerUp.y, 15, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // Power-up symbol
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = 'bold 16px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    
+                    let symbol = '?';
+                    if (powerUp.type === 'speed') symbol = 'S';
+                    if (powerUp.type === 'health') symbol = 'H';
+                    if (powerUp.type === 'jump') symbol = 'J';
+                    if (powerUp.type === 'coinMagnet') symbol = 'M';
+                    
+                    ctx.fillText(symbol, powerUp.x - cameraX, powerUp.y);
+                }
+            });
+        }
+        
+        function drawUI() {
+            // Update UI elements
+            scoreElement.textContent = score;
+            coinsElement.textContent = coins;
+            distanceElement.textContent = Math.floor(distance / 50);
+            healthFill.style.width = `${playerHealth}%`;
+        }
+        
+        // Game logic
+        function updatePlayer() {
+            // Apply gravity
+            player.vy += player.gravity;
+            
+            // Handle input
+            if ((keys['ArrowLeft'] || keys['a'] || touch.left) && !(keys['ArrowRight'] || keys['d'] || touch.right)) {
+                player.vx = -player.speed;
+            } else if ((keys['ArrowRight'] || keys['d'] || touch.right) && !(keys['ArrowLeft'] || keys['a'] || touch.left)) {
+                player.vx = player.speed;
+            } else {
+                player.vx = 0;
+            }
+            
+            // Apply speed boost if active
+            if (playerSpeedBoost) {
+                player.vx *= 1.5;
+            }
+            
+            // Jumping
+            if ((keys['ArrowUp'] || keys['w'] || keys[' '] || touch.jump) && player.onGround) {
+                player.vy = -player.jumpStrength;
+                player.onGround = false;
+                player.canDoubleJump = true;
+            } else if ((keys['ArrowUp'] || keys['w'] || keys[' '] || touch.jump) && player.canDoubleJump && playerHasDoubleJump) {
+                player.vy = -player.jumpStrength * 0.8;
+                player.canDoubleJump = false;
+            }
+            
+            // Update position
+            player.x += player.vx;
+            player.y += player.vy;
+            
+            // Auto-scroll the world (camera follows player)
+            cameraX += autoScrollSpeed;
+            distance += autoScrollSpeed;
+            
+            // Generate new platforms as we scroll
+            const farthestPlatform = Math.max(...platforms.map(p => p.x));
+            if (farthestPlatform - cameraX < canvas.width * 2) {
+                generatePlatformSegment(farthestPlatform + 400);
+            }
+            
+            // Keep player within canvas bounds (horizontally)
+            if (player.x < 50) player.x = 50;
+            if (player.x > canvas.width - player.width - 50) player.x = canvas.width - player.width - 50;
+            
+            // Check if player fell off the world
+            if (player.y > canvas.height) {
+                playerHealth = 0;
+                gameOver();
+            }
+            
+            // Reset jump key state
+            touch.jump = false;
+            
+            // Check for collisions with platforms
+            player.onGround = false;
+            platforms.forEach(platform => {
+                if (player.x + player.width > platform.x - cameraX && 
+                    player.x < platform.x - cameraX + platform.width &&
+                    player.y + player.height > platform.y && 
+                    player.y + player.height < platform.y + platform.height + player.vy) {
+                    
+                    player.vy = 0;
+                    player.y = platform.y - player.height;
+                    player.onGround = true;
+                    player.canDoubleJump = true;
+                }
+            });
+            
+            // Check for collisions with enemies
+            enemies.forEach(enemy => {
+                if (player.x < enemy.x - cameraX + enemy.width &&
+                    player.x + player.width > enemy.x - cameraX &&
+                    player.y < enemy.y + enemy.height &&
+                    player.y + player.height > enemy.y) {
+                    
+                    // Player takes damage
+                    playerHealth -= 10;
+                    player.vy = -8; // Bounce back
+                    
+                    if (playerHealth <= 0) {
+                        gameOver();
+                    }
+                }
+            });
+            
+            // Check for coin collection
+            coinsList.forEach(coin => {
+                if (!coin.collected) {
+                    if (player.x < coin.x - cameraX + 15 &&
+                        player.x + player.width > coin.x - cameraX - 15 &&
+                        player.y < coin.y + 15 &&
+                        player.y + player.height > coin.y - 15) {
+                        
+                        coin.collected = true;
+                        coins += 5;
+                        score += 10;
+                    }
+                }
+            });
+            
+            // Check for power-up collection
+            powerUps.forEach(powerUp => {
+                if (!powerUp.active) {
+                    if (player.x < powerUp.x - cameraX + 20 &&
+                        player.x + player.width > powerUp.x - cameraX - 20 &&
+                        player.y < powerUp.y + 20 &&
+                        player.y + player.height > powerUp.y - 20) {
+                        
+                        powerUp.active = true;
+                        activatePowerUp(powerUp.type);
+                    }
+                }
+            });
+        }
+        
+        function updateEnemies() {
+            enemies.forEach(enemy => {
+                enemy.x += enemy.vx;
+                
+                // Reverse direction if hitting platform edges or moving too far
+                if (enemy.x < cameraX || enemy.x > cameraX + canvas.width) {
+                    enemy.vx *= -1;
+                }
+            });
+        }
+        
+        function updatePlatforms() {
+            platforms.forEach(platform => {
+                if (platform.type === 'moving') {
+                    platform.x += platform.vx;
+                    
+                    // Reverse direction if hitting boundaries
+                    if (platform.x < cameraX || platform.x + platform.width > cameraX + canvas.width) {
+                        platform.vx *= -1;
+                    }
+                } else if (platform.type === 'falling') {
+                    platform.y += platform.vy;
+                    
+                    // Reset platform if it falls too far
+                    if (platform.y > canvas.height + 100) {
+                        platform.y = -50;
+                    }
+                }
+            });
+        }
+        
+        function activatePowerUp(type) {
+            switch(type) {
+                case 'speed':
+                    playerSpeedBoost = true;
+                    setTimeout(() => { playerSpeedBoost = false; }, 10000);
+                    break;
+                case 'health':
+                    playerHealth = Math.min(100, playerHealth + 30);
+                    break;
+                case 'jump':
+                    playerHasDoubleJump = true;
+                    break;
+                case 'coinMagnet':
+                    // Attract nearby coins
+                    coinsList.forEach(coin => {
+                        if (!coin.collected) {
+                            const dx = (player.x + player.width/2) - (coin.x - cameraX);
+                            const dy = (player.y + player.height/2) - coin.y;
+                            const dist = Math.sqrt(dx*dx + dy*dy);
+                            
+                            if (dist < 150) {
+                                coin.x += dx * 0.1;
+                                coin.y += dy * 0.1;
+                            }
+                        }
+                    });
+                    break;
+            }
+        }
+        
+        function gameOver() {
+            gameState = 'gameOver';
+            finalScoreElement.textContent = score;
+            finalDistanceElement.textContent = Math.floor(distance / 50);
+            
+            // Update high score
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('jungleRooftopHighScore', highScore);
+            }
+            
+            highScoreElement.textContent = highScore;
+            gameOverScreen.classList.remove('hidden');
+        }
+        
+        function showMessage(text, duration) {
+            introText.textContent = text;
+            introText.style.opacity = 1;
+            
+            setTimeout(() => {
+                introText.style.opacity = 0;
+            }, duration);
+        }
+        
+        // Game loop
+        function gameLoop() {
+            // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            if (gameState === 'playing') {
+                // Update game state
+                updatePlayer();
+                updateEnemies();
+                updatePlatforms();
+                
+                // Draw everything
+                drawBackground();
+                drawPlatforms();
+                drawEnemies();
+                drawCoins();
+                drawPowerUps();
+                drawPlayer();
+                drawUI();
+                
+                // Increase difficulty as distance increases
+                if (distance > 0 && distance % 1000 === 0) {
+                    autoScrollSpeed += 0.2;
+                    enemies.forEach(enemy => enemy.vx *= 1.05);
+                    platforms.forEach(platform => {
+                        if (platform.type === 'moving') platform.vx *= 1.05;
+                        if (platform.type === 'falling') platform.vy *= 1.05;
+                    });
+                }
+            }
+            
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // Event listeners
+        window.addEventListener('keydown', (e) => {
+            keys[e.key] = true;
+        });
+        
+        window.addEventListener('keyup', (e) => {
+            keys[e.key] = false;
+        });
+        
+        // Mobile touch controls
+        leftBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            touch.left = true;
+        });
+        
+        leftBtn.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            touch.left = false;
+        });
+        
+        rightBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            touch.right = true;
+        });
+        
+        rightBtn.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            touch.right = false;
+        });
+        
+        jumpBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            touch.jump = true;
+        });
+        
+        // Handle device tilt for mobile
+        window.addEventListener('deviceorientation', (e) => {
+            if (gameState === 'playing') {
+                const tilt = e.gamma; // Left/right tilt in degrees
+                
+                if (tilt < -10) {
+                    touch.left = true;
+                    touch.right = false;
+                } else if (tilt > 10) {
+                    touch.right = true;
+                    touch.left = false;
+                } else {
+                    touch.left = false;
+                    touch.right = false;
+                }
+            }
+        });
+        
+        // Button event handlers
+        startBtn.addEventListener('click', () => {
+            gameState = 'playing';
+            introScreen.classList.add('hidden');
+            score = 0;
+            coins = 0;
+            playerHealth = 100;
+            initWorld();
+            
+            // Show intro sequence
+            setTimeout(() => showMessage("Welcome to the endless jungle adventure!", 3000), 500);
+            setTimeout(() => showMessage("Run as far as you can! Collect coins and avoid enemies!", 3000), 4000);
+        });
+        
+        shopBtn.addEventListener('click', () => {
+            gameState = 'shop';
+            introScreen.classList.add('hidden');
+            shopScreen.classList.remove('hidden');
+        });
+        
+        restartBtn.addEventListener('click', () => {
+            gameState = 'playing';
+            gameOverScreen.classList.add('hidden');
+            score = 0;
+            coins = 0;
+            playerHealth = 100;
+            initWorld();
+        });
+        
+        backBtn.addEventListener('click', () => {
+            gameState = 'intro';
+            shopScreen.classList.add('hidden');
+            introScreen.classList.remove('hidden');
+        });
+        
+        // Shop functionality
+        document.querySelectorAll('.buy-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const item = e.target.getAttribute('data-item');
+                let cost = 0;
+                
+                switch(item) {
+                    case 'speed':
+                        cost = 100;
+                        if (coins >= cost) {
+                            coins -= cost;
+                            playerSpeedBoost = true;
+                            setTimeout(() => { playerSpeedBoost = false; }, 15000);
+                            showMessage('Speed Boost Activated!', 2000);
+                        } else {
+                            showMessage('Not enough coins!', 2000);
+                        }
+                        break;
+                    case 'jump':
+                        cost = 200;
+                        if (coins >= cost) {
+                            coins -= cost;
+                            playerHasDoubleJump = true;
+                            showMessage('Double Jump Unlocked!', 2000);
+                        } else {
+                            showMessage('Not enough coins!', 2000);
+                        }
+                        break;
+                    case 'health':
+                        cost = 150;
+                        if (coins >= cost) {
+                            coins -= cost;
+                            playerHealth = Math.min(100, playerHealth + 50);
+                            showMessage('Health Restored!', 2000);
+                        } else {
+                            showMessage('Not enough coins!', 2000);
+                        }
+                        break;
+                }
+                
+                coinsElement.textContent = coins;
+            });
+        });
+        
+        // Initialize the game
+        gameLoop();
+        
+        // Show high score on intro screen
+        highScoreElement.textContent = highScore;
+    </script>
+</body>
+</html>
